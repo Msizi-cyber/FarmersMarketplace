@@ -7,6 +7,7 @@ import os
 import sqlite3
 
 POSSIBLE_DB_PATHS = [
+    os.path.join("instance", "marketplace.db"),
     os.path.join("web", "marketplace.db"),
     os.path.join("version2", "marketplace.db"),
     "marketplace.db",

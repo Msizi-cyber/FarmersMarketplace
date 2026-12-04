@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Shop local produce · Farmers Marketplace{% endblock %}
+{% block content %}
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Good food, closer to home</p>
+      <h1>Meet the people<br>who grow your food.</h1>
+      <p class="hero-intro">Discover fresh produce and handmade goods from farmers in your community.</p>
+      {% if not session.get('user_id') %}
+        <a class="button button-light" href="{{ url_for('login') }}">Join the marketplace</a>
+      {% endif %}
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <span class="sun"></span>
+      <span class="hill hill-back"></span>
+      <span class="hill hill-front"></span>
+      <span class="plant plant-one">✦</span>
+      <span class="plant plant-two">✦</span>
+    </div>
+  </section>
+
+  <section class="catalog-section">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">The market</p>
+        <h2>Find something fresh</h2>
+      </div>
+      <p class="muted">{{ products|length }} item{% if products|length != 1 %}s{% endif %} available</p>
+    </div>
+
+    <form class="search-panel" method="get" action="{{ url_for('index') }}">
+      <label class="sr-only" for="search">Search products</label>
+      <input id="search" type="search" name="q" value="{{ search }}" placeholder="Try tomatoes, honey, herbs…">
+      <label class="sr-only" for="category">Category</label>
+      <select id="category" name="category">
+        <option value="">All categories</option>
+        {% for item in categories %}
+          <option value="{{ item.category }}" {% if selected_category == item.category %}selected{% endif %}>{{ item.category }}</option>
+        {% endfor %}
+      </select>
+      <button class="button button-primary" type="submit">Search</button>
+      {% if search or selected_category %}
+        <a class="clear-link" href="{{ url_for('index') }}">Clear</a>
+      {% endif %}
+    </form>
+
+    {% if products %}
+      <div class="product-grid">
+        {% for product in products %}
+          <article class="product-card">
+            <a class="product-art" href="{{ url_for('product_detail', product_id=product.id) }}" aria-label="View {{ product.name }}">
+              <span class="product-emoji" aria-hidden="true">
+                {% if product.category|lower in ['fruit', 'fruits'] %}🍊
+                {% elif product.category|lower in ['vegetable', 'vegetables', 'produce'] %}🥬
+                {% elif product.category|lower in ['dairy'] %}🥛
+                {% elif product.category|lower in ['honey', 'pantry'] %}🍯
+                {% else %}🌱{% endif %}
+              </span>
+              <span class="category-pill">{{ product.category }}</span>
+            </a>
+            <div class="product-card-body">
+              <p class="farmer-byline">Grown by {{ product.farmer_name }}</p>
+              <h3><a href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.name }}</a></h3>
+              <div class="product-card-bottom">
+                <strong>{{ product.price_cents|money }}</strong>
+                <span class="stock-note">{{ product.quantity }} in stock</span>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">🌾</span>
+        <h3>No products found yet</h3>
+        <p>{% if search or selected_category %}Try another search or clear the filters.{% else %}Farmer listings will show up here when they are added.{% endif %}</p>
+        {% if session.get('role') == 'farmer' %}
+          <a class="button button-primary" href="{{ url_for('farmer_product_new') }}">List your first product</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

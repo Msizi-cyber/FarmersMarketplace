@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Farmers Marketplace{% endblock %}
+{% block content %}
+  <section class="auth-layout">
+    <div class="auth-intro">
+      <p class="eyebrow">A market that brings us together</p>
+      <h1>Good things grow<br>when we share.</h1>
+      <p>Sign in to shop from local farmers, or create a farmer account to share what you grow.</p>
+      <a class="text-link" href="{{ url_for('index') }}">← Browse the market</a>
+    </div>
+    <div class="auth-card">
+      <h2>Welcome</h2>
+      <p class="muted">Use your username and password to continue.</p>
+      {% include "login_password_snippet.html" %}
+    </div>
+  </section>
+{% endblock %}

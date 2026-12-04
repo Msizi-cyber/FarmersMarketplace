@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} · Farmers Marketplace{% endblock %}
+{% block content %}
+  <p class="breadcrumb"><a href="{{ url_for('index') }}">Market</a><span>/</span>{{ product.category }}</p>
+  <section class="detail-layout">
+    <div class="detail-art" aria-hidden="true">
+      <span>
+        {% if product.category|lower in ['fruit', 'fruits'] %}🍊
+        {% elif product.category|lower in ['vegetable', 'vegetables', 'produce'] %}🥬
+        {% elif product.category|lower in ['dairy'] %}🥛
+        {% elif product.category|lower in ['honey', 'pantry'] %}🍯
+        {% else %}🌱{% endif %}
+      </span>
+    </div>
+    <div class="detail-copy">
+      <span class="category-pill">{{ product.category }}</span>
+      <h1>{{ product.name }}</h1>
+      <p class="detail-farmer">Grown by <strong>{{ product.farmer_name }}</strong></p>
+      <p class="detail-price">{{ product.price_cents|money }}</p>
+      <p class="detail-stock">{{ product.quantity }} available</p>
+      {% if product.description %}
+        <p class="detail-description">{{ product.description }}</p>
+      {% else %}
+        <p class="detail-description muted">Fresh from the farm.</p>
+      {% endif %}
+      {% if session.get('role') == 'buyer' %}
+        <form class="add-cart-form" method="post" action="{{ url_for('cart_add', product_id=product.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="quantity">Quantity</label>
+          <input id="quantity" type="number" name="quantity" value="1" min="1" max="{{ product.quantity }}" required>
+          <button class="button button-primary" type="submit" {% if product.quantity < 1 %}disabled{% endif %}>Add to cart</button>
+        </form>
+      {% elif not session.get('user_id') %}
+        <a class="button button-primary" href="{{ url_for('login') }}">Sign in to shop</a>
+      {% else %}
+        <p class="muted">Farmer accounts can manage products and orders.</p>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

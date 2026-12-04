@@ -1,61 +1,70 @@
-# FarmersMarketplace — Complete Setup & Dual-Auth (Passkey + Password) Guide
+# FarmersMarketplace setup
 
-## What Is Included in This ZIP
-1. `requirements.txt` — All Python dependencies (`flask`, `pytest`, `webauthn`, `cbor2`, `werkzeug`).
-2. `migrate_db.py` — Safely adds the `password_hash` column to your existing SQLite database without erasing existing passkeys or data.
-3. `web/auth_password.py` — Plug-and-play Flask Blueprint providing `/register-password` and `/login-password` alongside your existing WebAuthn biometric passkeys.
-4. `web/templates/login_password_snippet.html` — Ready-to-paste HTML form for `web/templates/login.html`.
-5. `Tests/test_password_auth.py` — Automated Pytest tests verifying password registration, login, and invalid-password rejection.
+FarmersMarketplace is a small Flask marketplace for local produce. Buyers can
+search listings, add items to a cart, and place orders. Farmers can publish
+products, manage stock, and update order statuses. Payment and delivery are
+arranged directly between the buyer and farmer; this application does not
+process payments.
 
----
+## Requirements
 
-## Step 1: Copy Files Into Your Project Folder
-Extract this ZIP and copy the files into your inner project directory:
-`C:\Users\mazib\OneDrive\Desktop\ALL PROJECTS\FarmersMarketplace\FarmersMarketplace`
+- Python 3.10 or later
+- Windows PowerShell, macOS Terminal, or Linux shell
 
-- Copy `requirements.txt` and `migrate_db.py` into `FarmersMarketplace\FarmersMarketplace\`
-- Copy `web\auth_password.py` into `FarmersMarketplace\FarmersMarketplace\web\`
-- Copy `Tests\test_password_auth.py` into `FarmersMarketplace\FarmersMarketplace\Tests\`
+## Install and run on Windows
 
----
-
-## Step 2: Register the Blueprint in `web/app.py`
-Open `web/app.py` in VS Code and add these two lines right after `app = Flask(__name__)`:
-
-```python
-from web.auth_password import password_auth_bp
-app.register_blueprint(password_auth_bp)
-```
-
-Then open `web/templates/login.html` and paste the contents of `web/templates/login_password_snippet.html` right below your existing **Fingerprint / Passkey** button.
-
----
-
-## Step 3: Run Everything in VS Code PowerShell
-Open your VS Code terminal and run these commands in order:
+From the project directory:
 
 ```powershell
-# 1. Go to the outer folder and activate your virtual environment
-cd "C:\Users\mazib\OneDrive\Desktop\ALL PROJECTS\FarmersMarketplace"
+py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-
-# 2. Move into the inner project folder
-cd FarmersMarketplace
-
-# 3. Install all required packages
 pip install -r requirements.txt
-
-# 4. Upgrade your SQLite database schema safely
-python migrate_db.py
-
-# 5. Run all automated tests (original 90 tests + new dual-auth tests)
-pytest
-
-# 6. Run your full project health check
-python check_all.py
-
-# 7. Start the Flask web server
-python web\app.py
+$env:FLASK_SECRET_KEY = "replace-this-with-a-long-random-secret"
+$env:FLASK_SESSION_COOKIE_SECURE = "true" # Set to true when served over HTTPS
+python -m web.app
 ```
 
-Open **http://127.0.0.1:5000** in your browser. Users with fingerprint/Windows Hello hardware can use WebAuthn passkeys, and any recruiter or user on a standard desktop can register and sign in with a username and password!
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000).
+
+On macOS/Linux, create and activate the environment with:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+export FLASK_SECRET_KEY="replace-this-with-a-long-random-secret"
+export FLASK_SESSION_COOKIE_SECURE="true" # Set to true when served over HTTPS
+python -m web.app
+```
+
+The app creates its SQLite database at `instance/marketplace.db` on first
+startup. Keep that file private and backed up; it is intentionally excluded
+from Git. Set `FLASK_SECRET_KEY` to a persistent random secret before
+deployment so sessions remain valid across restarts. Use HTTPS and a production
+WSGI server for any public deployment, and set `FLASK_SESSION_COOKIE_SECURE=true`
+when HTTPS is enabled.
+
+## Run tests
+
+```powershell
+python -m pytest -q
+```
+
+## Using the marketplace
+
+1. Select **Sign in** and create either a buyer or farmer account.
+2. Farmers can add and manage listings under **My products**, including price,
+   category, description, and available stock.
+3. Buyers can search/filter the public catalog, add available stock to their
+   cart, and place orders.
+4. Farmers confirm, complete, or cancel orders from **Orders**. Buyers can
+   cancel orders while they are pending.
+
+Prices are shown in South African rand (ZAR). Inventory is reduced when an
+order is placed and returned if the order is cancelled.
+
+## Current scope
+
+This is a working MVP: it does not include online payments, delivery booking,
+email notifications, password reset, or administrative moderation. Do not
+store payment details in this application.

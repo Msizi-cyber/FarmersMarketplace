@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Incoming orders · Farmers Marketplace{% endblock %}
+{% block content %}
+  <section class="page-heading-row">
+    <div><p class="eyebrow">Your customers</p><h1>Incoming orders</h1><p class="muted">Confirm an order when you are ready to prepare it.</p></div>
+    <a class="button button-secondary" href="{{ url_for('farmer_products') }}">Manage products</a>
+  </section>
+  {% if orders %}
+    <div class="order-list">
+      {% for summary in orders %}
+        {% set order = summary["order"] %}
+        <article class="order-card">
+          <div class="order-header">
+            <div><p class="eyebrow">Order #{{ order.id }}</p><p class="muted">Buyer: {{ order.buyer_name }} · {{ order.created_at }}</p></div>
+            <span class="status status-{{ order.status }}">{{ order.status|title }}</span>
+          </div>
+          <ul class="order-items">
+            {% for item in summary["items"] %}
+              <li><span>{{ item.quantity }} × {{ item.product_name }}</span><strong>{{ (item.quantity * item.unit_price_cents)|money }}</strong></li>
+            {% endfor %}
+          </ul>
+          <div class="order-footer">
+            <span>Order total</span><strong>{{ summary["total_cents"]|money }}</strong>
+            {% if order.status == 'pending' %}
+              <form class="status-actions" method="post" action="{{ url_for('farmer_order_status', order_id=order.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button button-secondary" name="status" value="cancelled" type="submit">Decline</button>
+                <button class="button button-primary" name="status" value="confirmed" type="submit">Confirm order</button>
+              </form>
+            {% elif order.status == 'confirmed' %}
+              <form class="status-actions" method="post" action="{{ url_for('farmer_order_status', order_id=order.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button button-secondary" name="status" value="cancelled" type="submit">Cancel</button>
+                <button class="button button-primary" name="status" value="completed" type="submit">Mark complete</button>
+              </form>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state"><span class="empty-icon" aria-hidden="true">📭</span><h2>No orders to prepare</h2><p>New buyer orders will appear here.</p></div>
+  {% endif %}
+{% endblock %}

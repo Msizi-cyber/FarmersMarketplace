@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}My products · Farmers Marketplace{% endblock %}
+{% block content %}
+  <section class="page-heading-row">
+    <div>
+      <p class="eyebrow">Your farm stand</p>
+      <h1>My products</h1>
+      <p class="muted">Keep your listings and available stock up to date.</p>
+    </div>
+    <a class="button button-primary" href="{{ url_for('farmer_product_new') }}">＋ Add a product</a>
+  </section>
+  {% if products %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Listing</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          {% for product in products %}
+            <tr>
+              <td><strong>{{ product.name }}</strong></td>
+              <td>{{ product.category }}</td>
+              <td>{{ product.price_cents|money }}</td>
+              <td>{{ product.quantity }}</td>
+              <td><span class="status status-{{ 'active' if product.active else 'cancelled' }}">{{ 'Live' if product.active else 'Archived' }}</span></td>
+              <td class="table-actions">
+                <a class="small-link" href="{{ url_for('farmer_product_edit', product_id=product.id) }}">Edit</a>
+                {% if product.active %}
+                  <form method="post" action="{{ url_for('farmer_product_archive', product_id=product.id) }}" onsubmit="return confirm('Remove this product from the public catalog?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="small-link danger-link" type="submit">Archive</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon" aria-hidden="true">🧺</span>
+      <h2>Your farm stand is ready</h2>
+      <p>Add your first product to make it visible to buyers.</p>
+      <a class="button button-primary" href="{{ url_for('farmer_product_new') }}">Add a product</a>
+    </div>
+  {% endif %}
+{% endblock %}

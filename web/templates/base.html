@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#214d36">
+  <title>{% block title %}Farmers Marketplace{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span>Farmers<span class="brand-light">Marketplace</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}">Shop</a>
+        {% if session.get('user_id') %}
+          {% if session.get('role') == 'farmer' %}
+            <a href="{{ url_for('farmer_products') }}">My products</a>
+            <a href="{{ url_for('farmer_orders') }}">Orders</a>
+          {% else %}
+            <a href="{{ url_for('cart') }}">Cart</a>
+            <a href="{{ url_for('orders') }}">My orders</a>
+          {% endif %}
+          <form method="post" action="{{ url_for('logout') }}" class="nav-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="nav-button" type="submit">Sign out</button>
+          </form>
+        {% else %}
+          <a class="nav-signin" href="{{ url_for('login') }}">Sign in</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack" aria-live="polite">
+          {% for category, message in messages %}
+            <p class="flash flash-{{ category }}">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Fresh from local farms.</span>
+      <span>Farmers Marketplace · South Africa</span>
+    </div>
+  </footer>
+</body>
+</html>

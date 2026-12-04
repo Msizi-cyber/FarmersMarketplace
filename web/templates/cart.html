@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Your cart · Farmers Marketplace{% endblock %}
+{% block content %}
+  <section class="page-heading-row">
+    <div>
+      <p class="eyebrow">Almost there</p>
+      <h1>Your cart</h1>
+      <p class="muted">Orders are grouped by farmer. Payment is arranged directly with each farmer.</p>
+    </div>
+    <a class="text-link" href="{{ url_for('index') }}">← Keep shopping</a>
+  </section>
+  {% if items %}
+    <div class="cart-layout">
+      <div class="cart-list">
+        {% for item in items %}
+          <article class="cart-item">
+            <div class="cart-item-icon" aria-hidden="true">🌿</div>
+            <div class="cart-item-info">
+              <h2>{{ item.name }}</h2>
+              <p class="muted">From {{ item.farmer_name }} · {{ item.price_cents|money }} each</p>
+              {% if not item.active or item.cart_quantity > item.stock %}
+                <p class="form-error">Unavailable or insufficient stock. Remove this item or adjust its quantity.</p>
+              {% endif %}
+            </div>
+            <div class="cart-item-actions">
+              {% if item.active and item.stock > 0 %}
+                <form method="post" action="{{ url_for('cart_update', product_id=item.product_id) }}" class="quantity-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <label class="sr-only" for="quantity-{{ item.product_id }}">Quantity for {{ item.name }}</label>
+                  <input id="quantity-{{ item.product_id }}" type="number" name="quantity" min="1" max="{{ item.stock }}" value="{{ item.cart_quantity }}">
+                  <button class="small-link" type="submit">Update</button>
+                </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('cart_remove', product_id=item.product_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="small-link danger-link" type="submit">Remove</button>
+              </form>
+              <strong>{{ (item.price_cents * item.cart_quantity)|money }}</strong>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      <aside class="summary-card">
+        <h2>Order summary</h2>
+        <div class="summary-row"><span>Subtotal</span><strong>{{ total_cents|money }}</strong></div>
+        <p class="summary-note">No payment is collected on this site. Each farmer will coordinate payment and delivery with you.</p>
+        <form method="post" action="{{ url_for('checkout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-primary button-full" type="submit" {% if not cart_ready %}disabled{% endif %}>Place order</button>
+        </form>
+      </aside>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon" aria-hidden="true">🧺</span>
+      <h2>Your cart is empty</h2>
+      <p>Browse the market and add something fresh.</p>
+      <a class="button button-primary" href="{{ url_for('index') }}">Browse products</a>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit product' if product else 'Add a product' }} · Farmers Marketplace{% endblock %}
+{% block content %}
+  <p class="breadcrumb"><a href="{{ url_for('farmer_products') }}">My products</a><span>/</span>{{ 'Edit' if product else 'New listing' }}</p>
+  <section class="form-page">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Your farm stand</p>
+        <h1>{{ 'Update your listing' if product else 'List a product' }}</h1>
+        <p class="muted">Clear details help buyers know what to expect.</p>
+      </div>
+    </div>
+    <form class="form-card" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="name">Product name</label>
+      <input id="name" name="name" maxlength="100" required value="{{ product.name if product else request.form.get('name', '') }}" placeholder="e.g. Heirloom tomatoes">
+
+      <label for="category">Category</label>
+      <input id="category" name="category" maxlength="40" required value="{{ product.category if product else request.form.get('category', '') }}" placeholder="e.g. Vegetables">
+
+      <label for="description">Description <span class="muted">(optional)</span></label>
+      <textarea id="description" name="description" rows="5" maxlength="2000" placeholder="How is it grown? What makes it special?">{{ product.description if product else request.form.get('description', '') }}</textarea>
+
+      <div class="form-row">
+        <div>
+          <label for="price">Price (ZAR)</label>
+          <input id="price" type="number" name="price" min="0.01" step="0.01" required value="{{ '%.2f'|format(product.price_cents / 100) if product else request.form.get('price', '') }}">
+        </div>
+        <div>
+          <label for="quantity">Stock available</label>
+          <input id="quantity" type="number" name="quantity" min="0" max="100000" step="1" required value="{{ product.quantity if product else request.form.get('quantity', '1') }}">
+        </div>
+      </div>
+      <div class="form-actions">
+        <a class="button button-secondary" href="{{ url_for('farmer_products') }}">Cancel</a>
+        <button class="button button-primary" type="submit">{{ 'Save changes' if product else 'Publish listing' }}</button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

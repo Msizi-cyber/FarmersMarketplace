@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}My orders · Farmers Marketplace{% endblock %}
+{% block content %}
+  <section class="page-heading-row">
+    <div><p class="eyebrow">Your market basket</p><h1>My orders</h1><p class="muted">Track each farmer's order as it is prepared.</p></div>
+    <a class="button button-secondary" href="{{ url_for('index') }}">Shop the market</a>
+  </section>
+  {% if orders %}
+    <div class="order-list">
+      {% for summary in orders %}
+        {% set order = summary["order"] %}
+        <article class="order-card">
+          <div class="order-header">
+            <div><p class="eyebrow">Order #{{ order.id }}</p><p class="muted">From {{ order.farmer_name }} · {{ order.created_at }}</p></div>
+            <span class="status status-{{ order.status }}">{{ order.status|title }}</span>
+          </div>
+          <ul class="order-items">
+            {% for item in summary["items"] %}
+              <li><span>{{ item.quantity }} × {{ item.product_name }}</span><strong>{{ (item.quantity * item.unit_price_cents)|money }}</strong></li>
+            {% endfor %}
+          </ul>
+          <div class="order-footer">
+            <span>Total</span><strong>{{ summary["total_cents"]|money }}</strong>
+            {% if order.status == 'pending' %}
+              <form method="post" action="{{ url_for('order_cancel', order_id=order.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="small-link danger-link" type="submit">Cancel order</button>
+              </form>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon" aria-hidden="true">📦</span>
+      <h2>No orders yet</h2>
+      <p>Your orders will appear here after checkout.</p>
+      <a class="button button-primary" href="{{ url_for('index') }}">Find something fresh</a>
+    </div>
+  {% endif %}
+{% endblock %}

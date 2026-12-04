@@ -1,14 +1,11 @@
 """
-Drop-in Flask Blueprint adding Password Registration & Login alongside
-FarmersMarketplace's existing WebAuthn Biometric Passkey authentication.
+Password registration and login routes for FarmersMarketplace.
 
-How to wire into web/app.py (2 lines):
-    from web.auth_password import password_auth_bp
-    app.register_blueprint(password_auth_bp)
+The app factory registers this blueprint and provides the login and index routes.
 """
 import os
 import sqlite3
-from flask import Blueprint, flash, redirect, request, session, url_for
+from flask import Blueprint, current_app, flash, redirect, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 password_auth_bp = Blueprint("password_auth", __name__)
@@ -26,7 +23,10 @@ def _resolve_db_path() -> str:
 
 
 def _get_conn() -> sqlite3.Connection:
-    conn = sqlite3.connect(_resolve_db_path())
+    db_path = current_app.config.get("DATABASE")
+    if not db_path:
+        db_path = _resolve_db_path()
+    conn = sqlite3.connect(db_path, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute(
@@ -52,11 +52,14 @@ def register_password():
     role = request.form.get("role", "buyer").strip().lower()
     password = request.form.get("password", "")
 
+    if not username or len(username) > 40 or len(password) < 6:
+        flash(
+            "Username is required (40 characters maximum) and password must be at least 6 characters.",
+            "error",
+        )
+        return redirect(url_for("login"))
     if role not in ("buyer", "farmer"):
-        role = "buyer"
-
-    if not username or len(password) < 6:
-        flash("Username is required and password must be at least 6 characters.", "error")
+        flash("Choose either a buyer or farmer account.", "error")
         return redirect(url_for("login"))
 
     pw_hash = generate_password_hash(password)
@@ -67,6 +70,7 @@ def register_password():
             (username, role, pw_hash),
         )
         conn.commit()
+        session.clear()
         session["user_id"] = cur.lastrowid
         session["username"] = username
         session["role"] = role
@@ -91,7 +95,10 @@ def login_password():
     conn = _get_conn()
     try:
         user = conn.execute(
-            "SELECT id, username, role, password_hash FROM users WHERE username = ?",
+            """
+            SELECT id, username, role, password_hash
+            FROM users WHERE username = ? COLLATE NOCASE
+            """,
             (username,),
         ).fetchone()
     finally:
@@ -99,11 +106,12 @@ def login_password():
 
     if not user or not user["password_hash"] or not check_password_hash(user["password_hash"], password):
         flash(
-            "Invalid username or password (if this account uses a biometric passkey, sign in with your passkey above).",
+            "Invalid username or password.",
             "error",
         )
         return redirect(url_for("login"))
 
+    session.clear()
     session["user_id"] = user["id"]
     session["username"] = user["username"]
     session["role"] = user["role"]
